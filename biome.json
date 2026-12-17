@@ -7,7 +7,12 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!**/.next/**/*.*", "!**/node_modules/**/*.*"]
+    "includes": [
+      "**",
+      "!**/dist/**/*.*",
+      "!**/.cloudflare/**/*.*",
+      "!**/node_modules/**/*.*"
+    ]
   },
   "linter": {
     "enabled": true,

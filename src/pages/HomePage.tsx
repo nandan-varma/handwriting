@@ -1,4 +1,3 @@
-"use client";
 import { Controls } from "@/components/controls";
 import { PdfInput } from "@/components/pdf-input";
 import { PdfPreview } from "@/components/pdf-preview";
@@ -6,8 +5,11 @@ import {
   ResizableHandle,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
-export default function HandwrittenTextPage() {
+export function HomePage() {
+  useDocumentTitle("Hand Written Text Generator");
+
   return (
     <div className="h-screen flex flex-col overflow-hidden">
       <Controls />

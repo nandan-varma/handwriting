@@ -1,4 +1,3 @@
-"use client";
 import { SlidersHorizontal } from "lucide-react";
 import { useContext } from "react";
 import { Button } from "@/components/ui/button";

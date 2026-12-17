@@ -1,4 +1,3 @@
-"use client";
 import type React from "react";
 import { createContext, useState } from "react";
 import { DefaultText, presets } from "@/utils/defaults";

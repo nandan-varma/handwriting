@@ -1,5 +1,3 @@
-"use client";
-
 function hashSeed(seed: string): number {
   let hash = 2166136261;
 

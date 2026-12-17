@@ -1,4 +1,3 @@
-"use client";
 import { useContext } from "react";
 import { ControlsContext } from "./providers/controls-provider";
 import { ResizablePanel } from "./ui/resizable";
