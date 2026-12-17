@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="font-sans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Generates a PDF with handwritten text" />
+    <title>Hand Written Text Generator</title>
+    <link rel="icon" href="/favicon.ico" />
+    <script>
+      (() => {
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+        const root = document.documentElement;
+        const applyTheme = () => {
+          const isDark = media.matches;
+          root.classList.toggle("dark", isDark);
+          root.style.colorScheme = isDark ? "dark" : "light";
+        };
+        applyTheme();
+        media.addEventListener("change", applyTheme);
+      })();
+    </script>
+    <script
+      defer
+      data-domain="writing.nandanvarma.com"
+      src="https://plausible.nandanvarma.com/js/script.js"
+    ></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

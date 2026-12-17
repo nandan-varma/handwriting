@@ -1,4 +1,3 @@
-"use client";
 import { FileText, Loader2 } from "lucide-react";
 import { useContext } from "react";
 import { PDFContext } from "./providers/pdf-provider";

@@ -1,4 +1,3 @@
-"use client";
 import { Download, Eye } from "lucide-react";
 import { useContext } from "react";
 import { presets } from "@/utils/defaults";
