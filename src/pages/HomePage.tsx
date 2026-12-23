@@ -8,7 +8,7 @@ import {
 import { useDocumentTitle } from "@/lib/use-document-title";
 
 export function HomePage() {
-  useDocumentTitle("Hand Written Text Generator");
+  useDocumentTitle("Handwriting PDF Generator: handwritten-style PDFs");
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
@@ -31,6 +31,16 @@ export function HomePage() {
           <PdfInput asPanel={true} />
         </ResizablePanelGroup>
       </div>
+      <footer className="shrink-0 border-t bg-card/80 px-3 py-1.5 text-right text-[11px] text-muted-foreground">
+        <a
+          href="https://www.nandan.fyi/projects/handwriting"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-foreground"
+        >
+          by Nandan Varma
+        </a>
+      </footer>
     </div>
   );
 }

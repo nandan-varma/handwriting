@@ -25,6 +25,9 @@ export function Controls() {
     <div className="relative z-20 border-b bg-card/80 shadow-sm backdrop-blur-sm">
       <div className="flex flex-row gap-2 items-center md:justify-between px-3 py-2 md:px-4 md:py-3 md:gap-3 flex-wrap">
         <div className="flex items-center gap-2 md:gap-3 min-w-0">
+          <h1 className="text-sm font-semibold tracking-tight whitespace-nowrap">
+            Handwriting PDF
+          </h1>
           <span className="text-xs md:text-sm font-medium text-muted-foreground font-heading whitespace-nowrap">
             Preset
           </span>
