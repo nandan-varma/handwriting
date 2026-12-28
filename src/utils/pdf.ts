@@ -38,7 +38,62 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 }
 
 const isLatinLike = (char: string): boolean =>
-  /^[a-zA-Z0-9()[\]\-_?!:;.,'" |?-]+$/.test(char);
+  /^[a-zA-Z0-9()[\]\-_?!:;.,'"|]+$/.test(char);
+
+const FONT_URLS = [
+  "/fonts/QEBradenHill.ttf",
+  "/fonts/QECarolineMutiboko.ttf",
+  "/fonts/QEDavidReid.ttf",
+  "/fonts/QEHerbertCooper.ttf",
+  "/fonts/QEJeffDungan.ttf",
+  "/fonts/QEKunjarScript.ttf",
+  "/fonts/QESamRoberts2.ttf",
+  "/fonts/QETonyFlores.ttf",
+  "/fonts/QEVRead.ttf",
+  "/fonts/QEVickyCaulfield.ttf",
+];
+const FALLBACK_FONT_URL = "/fonts/Ubuntu-R.ttf";
+
+const fontBytesCache = new Map<string, Promise<ArrayBuffer>>();
+
+function loadFontBytes(url: string): Promise<ArrayBuffer> {
+  const cached = fontBytesCache.get(url);
+  if (cached) return cached;
+
+  const pending = fetch(url).then((response) => {
+    if (!response.ok) {
+      throw new Error(
+        `Failed to load font ${url}: ${response.status} ${response.statusText}`,
+      );
+    }
+    return response.arrayBuffer();
+  });
+  pending.catch(() => {
+    fontBytesCache.delete(url);
+  });
+  fontBytesCache.set(url, pending);
+  return pending;
+}
+
+function validateLayoutParams(
+  fontsize: number,
+  lineheight: number,
+  margin: number,
+  lettergap: number,
+): void {
+  if (!Number.isFinite(fontsize) || fontsize <= 0) {
+    throw new RangeError(`Invalid font size: ${fontsize}`);
+  }
+  if (!Number.isFinite(lineheight) || lineheight <= 0) {
+    throw new RangeError(`Invalid line height: ${lineheight}`);
+  }
+  if (!Number.isFinite(margin) || margin < 0) {
+    throw new RangeError(`Invalid margin: ${margin}`);
+  }
+  if (!Number.isFinite(lettergap) || lettergap < 0) {
+    throw new RangeError(`Invalid letter gap: ${lettergap}`);
+  }
+}
 
 const generatePDF = async (
   text: string,
@@ -49,28 +104,21 @@ const generatePDF = async (
   color: string,
   seed: string,
 ): Promise<Uint8Array> => {
+  validateLayoutParams(fontsize, lineheight, margin, lettergap);
+
   const { PDFDocument, rgb } = await import("pdf-lib");
   const fontkit = (await import("@pdf-lib/fontkit")).default;
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
-  const fontUrls = [
-    "/fonts/QEDavidReid.ttf",
-    "/fonts/QEVickyCaulfield.ttf",
-    "/fonts/QETonyFlores.ttf",
-    "/fonts/QEHerbertCooper.ttf",
-    "/fonts/QEVRead.ttf",
-  ];
   const embeddedFonts = await Promise.all(
-    fontUrls.map((url) =>
-      fetch(url)
-        .then((response) => response.arrayBuffer())
-        .then((fontData) => pdfDoc.embedFont(fontData)),
+    FONT_URLS.map((url) =>
+      loadFontBytes(url).then((fontData) => pdfDoc.embedFont(fontData)),
     ),
   );
-  const fontUrl = "/fonts/Ubuntu-R.ttf";
-  const fontBytes = await fetch(fontUrl).then((res) => res.arrayBuffer());
-  const defaultFont = await pdfDoc.embedFont(fontBytes);
+  const defaultFont = await pdfDoc.embedFont(
+    await loadFontBytes(FALLBACK_FONT_URL),
+  );
 
   const fontSize = fontsize;
   const { r: rVal, g: gVal, b: bVal } = hexToRgb(color);
@@ -78,7 +126,7 @@ const generatePDF = async (
   const lineHeight = lineheight;
   const pageMargin = margin;
   const gap = lettergap * 0.1;
-  const lineVariance = 0.003;
+  const lineJitter = 0.15;
   const random = createSeededRandom(seed);
 
   const getFont = (index: number) => {
@@ -96,44 +144,40 @@ const generatePDF = async (
   const paragraphs = text.split("\n");
 
   for (const paragraph of paragraphs) {
-    const words = paragraph.split(/\s+/);
+    const words = paragraph.split(/\s+/).filter(Boolean);
     let fontIndex = Math.floor(random() * embeddedFonts.length);
 
     for (const word of words) {
-      let wordWidth = 0;
-      for (const letter of word) {
+      const letters = [...word].map((letter) => {
         const font = isLatinLike(letter) ? getFont(fontIndex) : defaultFont;
-        wordWidth += font.widthOfTextAtSize(letter, fontSize) + gap;
-      }
+        const width = font.widthOfTextAtSize(letter, fontSize) + gap;
+        fontIndex = Math.floor(random() * embeddedFonts.length);
+        return { letter, font, width };
+      });
+      const wordWidth = letters.reduce((sum, item) => sum + item.width, 0);
 
-      if (currentX + wordWidth > currentPage.getWidth() - pageMargin) {
+      if (
+        currentX > pageMargin &&
+        currentX + wordWidth > currentPage.getWidth() - pageMargin
+      ) {
         currentY -= lineHeight;
         currentX = pageMargin;
-
-        if (currentY < pageMargin + fontSize + lineHeight) {
-          currentPage = pdfDoc.addPage();
-          currentY = currentPage.getHeight() - pageMargin;
-        }
       }
 
-      for (const letter of word) {
-        const isLatin = isLatinLike(letter);
-        const font = isLatin ? getFont(fontIndex) : defaultFont;
-        const letterWidth = isLatin
-          ? font.widthOfTextAtSize(letter, fontSize) + gap
-          : defaultFont.widthOfTextAtSize("  ", fontSize) + gap;
+      if (currentY < pageMargin + fontSize) {
+        currentPage = pdfDoc.addPage();
+        currentY = currentPage.getHeight() - pageMargin;
+      }
 
+      for (const { letter, font, width } of letters) {
         currentPage.drawText(letter, {
           x: currentX,
-          y: currentY * (1 + lineVariance * random()),
+          y: currentY + (random() - 0.5) * lineJitter * fontSize,
           size: fontSize,
           font,
           color: fontColor,
         });
-
-        currentX += letterWidth;
-
-        fontIndex = Math.floor(random() * embeddedFonts.length);
+        currentX += width;
       }
       currentX += defaultFont.widthOfTextAtSize("  ", fontSize) + gap;
     }
@@ -146,4 +190,12 @@ const generatePDF = async (
   return pdfBytes;
 };
 
-export { generatePDF };
+export {
+  createSeededRandom,
+  FALLBACK_FONT_URL,
+  FONT_URLS,
+  generatePDF,
+  hashSeed,
+  hexToRgb,
+  isLatinLike,
+};
