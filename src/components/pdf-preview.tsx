@@ -21,7 +21,7 @@ export function PdfPreview({ asPanel = true }: PdfPreviewProps) {
       ) : pdfInfo ? (
         <iframe
           title="PDF Preview"
-          src={pdfInfo}
+          src={`${pdfInfo}#view=FitH&toolbar=0&navpanes=0`}
           className="h-full w-full border rounded-lg shadow-sm bg-background"
         />
       ) : isGenerating ? (
