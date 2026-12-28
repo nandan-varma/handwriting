@@ -11,7 +11,7 @@ But amid the madness, a curious thing happened. The project that required all th
 And so, the legend of Dummylandia lived on, reminding us all to embrace the unexpected and find laughter in the absurd. Next time you encounter a spreadsheet filled with random numbers or encounter gibberish in your code, remember the wacky world of dummy data and the laughter it brought to Dataville. After all, life is too short to take everything seriously – sometimes, a bit of silliness is just what the programmer ordered!
 The end. Or is it just the beginning of a whole new adventure in the land of dummy data?`;
 
-export const presets: Record<string, Preset> = {
+export const presets = {
   small: {
     fontSize: 12,
     lineHeight: 12,
@@ -30,4 +30,4 @@ export const presets: Record<string, Preset> = {
     margin: 24,
     gap: 5,
   },
-};
+} satisfies Record<string, Preset>;

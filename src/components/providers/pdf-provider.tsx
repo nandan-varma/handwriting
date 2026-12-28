@@ -6,13 +6,15 @@ import { ControlsContext } from "./controls-provider";
 interface PDFProviderValue {
   pdfInfo: string | undefined;
   isGenerating: boolean;
-  handlePreviewPDF?: () => void;
-  handleDownloadPDF?: () => void;
+  error: string | undefined;
+  handlePreviewPDF: () => void;
+  handleDownloadPDF: () => void;
 }
 
 export const PDFContext = createContext<PDFProviderValue>({
   pdfInfo: undefined,
   isGenerating: false,
+  error: undefined,
   handlePreviewPDF: () => {},
   handleDownloadPDF: () => {},
 });
@@ -22,34 +24,55 @@ function createSeed(): string {
 }
 
 function createPdfBlob(pdfBytes: Uint8Array): Blob {
-  const pdfBuffer = pdfBytes.buffer as ArrayBuffer;
+  const exactBytes = new Uint8Array(pdfBytes);
 
-  return new Blob([pdfBuffer], {
+  return new Blob([exactBytes.buffer], {
     type: "application/pdf",
   });
+}
+
+interface GeneratedPreview {
+  url: string;
+  bytes: Uint8Array;
+  key: string;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export const PDFProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [pdfInfo, setPdfInfo] = useState<string | undefined>(undefined);
-  const [previewBytes, setPreviewBytes] = useState<Uint8Array | undefined>(
+  const [preview, setPreview] = useState<GeneratedPreview | undefined>(
     undefined,
   );
   const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | undefined>(undefined);
   const [seed, setSeed] = useState<string>(() => createSeed());
   const generationIdRef = useRef(0);
+  const isMountedRef = useRef(true);
   const { text, fontSize, lineHeight, margin, gap, color } =
     useContext(ControlsContext);
+
+  const configKey = [text, fontSize, lineHeight, margin, gap, color, seed].join(
+    "\u0000",
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isActive = true;
     const generationId = generationIdRef.current + 1;
     generationIdRef.current = generationId;
+    setIsGenerating(true);
 
     const updatePreview = async () => {
-      setIsGenerating(true);
-
       try {
         const pdfBytes = await generatePDF(
           text,
@@ -67,8 +90,12 @@ export const PDFProvider: React.FC<{ children: React.ReactNode }> = ({
 
         const blob = createPdfBlob(pdfBytes);
         const docUrl = URL.createObjectURL(blob);
-        setPreviewBytes(pdfBytes);
-        setPdfInfo(docUrl);
+        setPreview({ url: docUrl, bytes: pdfBytes, key: configKey });
+        setError(undefined);
+      } catch (err) {
+        if (isActive && generationIdRef.current === generationId) {
+          setError(errorMessage(err));
+        }
       } finally {
         if (isActive && generationIdRef.current === generationId) {
           setIsGenerating(false);
@@ -84,39 +111,58 @@ export const PDFProvider: React.FC<{ children: React.ReactNode }> = ({
       isActive = false;
       window.clearTimeout(timeoutId);
     };
-  }, [text, fontSize, lineHeight, margin, gap, color, seed]);
+  }, [text, fontSize, lineHeight, margin, gap, color, seed, configKey]);
 
   useEffect(() => {
+    const url = preview?.url;
     return () => {
-      if (pdfInfo) {
-        URL.revokeObjectURL(pdfInfo);
-      }
+      if (url) URL.revokeObjectURL(url);
     };
-  }, [pdfInfo]);
+  }, [preview?.url]);
 
   const handlePreviewPDF = () => {
     setSeed(createSeed());
   };
 
   const handleDownloadPDF = async () => {
-    const bytes =
-      previewBytes ??
-      (await generatePDF(text, fontSize, lineHeight, margin, gap, color, seed));
+    setIsGenerating(true);
+    try {
+      const bytes =
+        preview?.key === configKey
+          ? preview.bytes
+          : await generatePDF(
+              text,
+              fontSize,
+              lineHeight,
+              margin,
+              gap,
+              color,
+              seed,
+            );
 
-    const blob = createPdfBlob(bytes);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "handwritten_text.pdf";
-    a.click();
-    URL.revokeObjectURL(url);
+      const blob = createPdfBlob(bytes);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "handwritten_text.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      if (isMountedRef.current) setError(undefined);
+    } catch (err) {
+      if (isMountedRef.current) setError(errorMessage(err));
+    } finally {
+      if (isMountedRef.current) setIsGenerating(false);
+    }
   };
 
   return (
     <PDFContext.Provider
       value={{
-        pdfInfo,
+        pdfInfo: preview?.url,
         isGenerating,
+        error,
         handlePreviewPDF,
         handleDownloadPDF,
       }}

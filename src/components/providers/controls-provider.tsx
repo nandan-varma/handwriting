@@ -1,10 +1,8 @@
 import type React from "react";
 import { createContext, useState } from "react";
 import { DefaultText, presets } from "@/utils/defaults";
-import type { Preset } from "@/utils/types";
 
-const defaultPreset: Preset = presets.small ??
-  presets.medium ?? { fontSize: 14, lineHeight: 14, margin: 24, gap: 5 };
+const defaultPreset = presets.medium;
 
 interface ControlsValue {
   fontSize: number;
@@ -17,26 +15,22 @@ interface ControlsValue {
   setGap: (gap: number) => void;
   color: string;
   setColor: (color: string) => void;
-  preset: Preset;
-  setPreset: (preset: Preset) => void;
   text: string;
   setText: (text: string) => void;
   handlePresetChange: (preset: string) => void;
 }
 
 export const ControlsContext = createContext<ControlsValue>({
-  fontSize: 14,
+  fontSize: defaultPreset.fontSize,
   setFontSize: () => {},
-  lineHeight: 14,
+  lineHeight: defaultPreset.lineHeight,
   setLineHeight: () => {},
-  margin: 24,
+  margin: defaultPreset.margin,
   setMargin: () => {},
-  gap: 5,
+  gap: defaultPreset.gap,
   setGap: () => {},
   color: "#000000",
   setColor: () => {},
-  preset: defaultPreset,
-  setPreset: () => {},
   text: "",
   setText: () => {},
   handlePresetChange: () => {},
@@ -46,17 +40,17 @@ export const ControlsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [text, setText] = useState<string>(DefaultText);
-  const [preset, setPreset] = useState<Preset>(defaultPreset);
-  const [fontSize, setFontSize] = useState<number>(14);
-  const [lineHeight, setLineHeight] = useState<number>(14);
-  const [margin, setMargin] = useState<number>(24);
-  const [gap, setGap] = useState<number>(5);
+  const [fontSize, setFontSize] = useState<number>(defaultPreset.fontSize);
+  const [lineHeight, setLineHeight] = useState<number>(
+    defaultPreset.lineHeight,
+  );
+  const [margin, setMargin] = useState<number>(defaultPreset.margin);
+  const [gap, setGap] = useState<number>(defaultPreset.gap);
   const [color, setColor] = useState<string>("#000000");
 
   const handlePresetChange = (presetName: string) => {
-    const presetObj = presets[presetName];
+    const presetObj = presets[presetName as keyof typeof presets];
     if (presetObj) {
-      setPreset(presetObj);
       setFontSize(presetObj.fontSize);
       setLineHeight(presetObj.lineHeight);
       setMargin(presetObj.margin);
@@ -77,8 +71,6 @@ export const ControlsProvider: React.FC<{ children: React.ReactNode }> = ({
         setGap,
         color,
         setColor,
-        preset,
-        setPreset,
         text,
         setText,
         handlePresetChange,

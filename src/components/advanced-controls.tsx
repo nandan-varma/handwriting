@@ -12,6 +12,24 @@ import {
 import { ControlsContext } from "./providers/controls-provider";
 import { Input } from "./ui/input";
 
+const NUMBER_LIMITS = {
+  fontSize: { min: 1, max: 200 },
+  lineHeight: { min: 1, max: 200 },
+  margin: { min: 0, max: 500 },
+  gap: { min: 0, max: 100 },
+};
+
+function parseIntInRange(
+  value: string,
+  setValue: (next: number) => void,
+  limits: { min: number; max: number },
+) {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return;
+  if (parsed < limits.min || parsed > limits.max) return;
+  setValue(parsed);
+}
+
 export function AdvancedControls() {
   const {
     fontSize,
@@ -50,8 +68,16 @@ export function AdvancedControls() {
               id="fontSize"
               className="h-9 sm:h-8"
               type="number"
+              min={NUMBER_LIMITS.fontSize.min}
+              max={NUMBER_LIMITS.fontSize.max}
               value={fontSize}
-              onChange={(e) => setFontSize(Number.parseInt(e.target.value, 10))}
+              onChange={(e) =>
+                parseIntInRange(
+                  e.target.value,
+                  setFontSize,
+                  NUMBER_LIMITS.fontSize,
+                )
+              }
             />
           </div>
           <div className="grid gap-2">
@@ -62,9 +88,15 @@ export function AdvancedControls() {
               id="lineHeight"
               className="h-9 sm:h-8"
               type="number"
+              min={NUMBER_LIMITS.lineHeight.min}
+              max={NUMBER_LIMITS.lineHeight.max}
               value={lineHeight}
               onChange={(e) =>
-                setLineHeight(Number.parseInt(e.target.value, 10))
+                parseIntInRange(
+                  e.target.value,
+                  setLineHeight,
+                  NUMBER_LIMITS.lineHeight,
+                )
               }
             />
           </div>
@@ -76,8 +108,12 @@ export function AdvancedControls() {
               id="margin"
               className="h-9 sm:h-8"
               type="number"
+              min={NUMBER_LIMITS.margin.min}
+              max={NUMBER_LIMITS.margin.max}
               value={margin}
-              onChange={(e) => setMargin(Number.parseInt(e.target.value, 10))}
+              onChange={(e) =>
+                parseIntInRange(e.target.value, setMargin, NUMBER_LIMITS.margin)
+              }
             />
           </div>
           <div className="grid gap-2">
@@ -88,8 +124,12 @@ export function AdvancedControls() {
               id="gap"
               className="h-9 sm:h-8"
               type="number"
+              min={NUMBER_LIMITS.gap.min}
+              max={NUMBER_LIMITS.gap.max}
               value={gap}
-              onChange={(e) => setGap(Number.parseInt(e.target.value, 10))}
+              onChange={(e) =>
+                parseIntInRange(e.target.value, setGap, NUMBER_LIMITS.gap)
+              }
             />
           </div>
           <div className="grid gap-2">

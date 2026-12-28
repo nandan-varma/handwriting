@@ -8,11 +8,17 @@ interface PdfPreviewProps {
 }
 
 export function PdfPreview({ asPanel = true }: PdfPreviewProps) {
-  const { pdfInfo, isGenerating } = useContext(PDFContext);
+  const { pdfInfo, isGenerating, error } = useContext(PDFContext);
 
   const content = (
     <div className="relative h-full flex flex-col p-2 md:p-3 min-h-0">
-      {pdfInfo ? (
+      {error ? (
+        <div className="h-full flex flex-col items-center justify-center gap-3 text-destructive p-4 text-center">
+          <FileText className="h-12 w-12 opacity-50" />
+          <p className="font-medium">Could not generate PDF</p>
+          <p className="text-sm">{error}</p>
+        </div>
+      ) : pdfInfo ? (
         <iframe
           title="PDF Preview"
           src={pdfInfo}
